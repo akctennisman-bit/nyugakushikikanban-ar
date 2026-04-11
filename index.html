@@ -1,95 +1,79 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>入学式ARカメラ</title>
-  <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      font-family: sans-serif;
-      text-align: center;
-      background: black;
-    }
-    video {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .overlay {
-      position: fixed;
-      bottom: 15%;
-      width: 100%;
-      color: white;
-      font-size: 24px;
-      font-weight: bold;
-      text-shadow: 0 0 10px rgba(0,0,0,0.8);
-    }
-    .board {
-      display: inline-block;
-      background: rgba(0,0,0,0.6);
-      padding: 20px 30px;
-      border: 3px solid white;
-      border-radius: 10px;
-    }
-    button {
-      position: fixed;
-      bottom: 30px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 12px 24px;
-      font-size: 18px;
-      border: none;
-      border-radius: 8px;
-      background: #ff4081;
-      color: white;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>入学式カメラ</title>
+<style>
+body {
+  margin: 0;
+  background: black;
+  text-align: center;
+  color: white;
+  font-family: sans-serif;
+}
+video {
+  width: 100%;
+  height: 100vh;
+  object-fit: cover;
+  display: none;
+}
+.overlay {
+  position: fixed;
+  bottom: 15%;
+  width: 100%;
+  font-size: 24px;
+  font-weight: bold;
+}
+.board {
+  display: inline-block;
+  background: rgba(0,0,0,0.6);
+  padding: 20px 30px;
+  border: 3px solid white;
+  border-radius: 10px;
+}
+button {
+  margin-top: 20px;
+  padding: 12px 24px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  background: #ff4081;
+  color: white;
+}
+</style>
 </head>
 <body>
+
+<h2>📸 入学式カメラ</h2>
+
+<button onclick="startCamera()">カメラを起動</button>
+
+<video id="camera" autoplay playsinline></video>
+
 <div class="overlay">
   <div class="board">
-    清明学園中学校<br>
-    令和8年度 新入生を迎える会
+    名寄市立名寄中学校<br>
+    令和8年度 入学式
   </div>
 </div>
 
 <script>
+async function startCamera() {
   const video = document.getElementById('camera');
+  video.style.display = "block";
 
-  navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "environment" },
-    audio: false
-  }).then(stream => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false
+    });
     video.srcObject = stream;
-  });
-
-  function takePhoto() {
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    ctx.drawImage(video, 0, 0);
-
-    // テキストを重ねる
-    ctx.fillStyle = "white";
-    ctx.font = "40px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("清明学園中学校", canvas.width/2, canvas.height - 120);
-    ctx.fillText("令和8年度 新入生を迎える会", canvas.width/2, canvas.height - 70);
-
-    const link = document.createElement('a');
-    link.download = "nyugakushiki.png";
-    link.href = canvas.toDataURL();
-    link.click();
+  } catch (e) {
+    alert("カメラが使えません。Safariで開いてください。");
   }
+}
 </script>
+
 </body>
 </html>
