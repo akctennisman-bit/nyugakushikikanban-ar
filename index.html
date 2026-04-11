@@ -1,121 +1,195 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>入学式カメラ</title>
-<style>
-body {
-  margin: 0;
-  background: black;
-  text-align: center;
-  color: white;
-  font-family: sans-serif;
-}
-#camera {
-  width: 100%;
-  height: 100vh;
-  object-fit: cover;
-  display: none;
-}
-.overlay {
-  position: fixed;
-  bottom: 15%;
-  width: 100%;
-  font-size: 24px;
-  font-weight: bold;
-}
-.board {
-  display: inline-block;
-  background: rgba(0,0,0,0.6);
-  padding: 20px 30px;
-  border: 3px solid white;
-  border-radius: 10px;
-}
-button {
-  padding: 12px 24px;
-  font-size: 18px;
-  border: none;
-  border-radius: 8px;
-  background: #ff4081;
-  color: white;
-  margin: 10px;
-}
-.controls {
-  position: fixed;
-  top: 20px;
-  width: 100%;
-}
-#saveBtn {
-  display: none;
-}
-</style>
-</head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>入学式カメラ</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      text-align: center;
+      color: white;
+      font-family: sans-serif;
+    }
 
+    #camera {
+      width: 100%;
+      height: 100vh;
+      object-fit: cover;
+      display: none;
+      background: black;
+    }
+
+    .controls {
+      position: fixed;
+      top: 20px;
+      left: 0;
+      width: 100%;
+      z-index: 20;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      background: #ff4081;
+      color: white;
+      margin: 6px;
+    }
+
+    #saveBtn {
+      display: none;
+    }
+
+    .overlay {
+      position: fixed;
+      bottom: 15%;
+      left: 0;
+      width: 100%;
+      z-index: 10;
+      pointer-events: none;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .board {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 20px 30px;
+      border: 3px solid white;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    #msg {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #ddd;
+    }
+  </style>
+</head>
 <body>
 
-<div class="controls">
-  <button onclick="startCamera()">カメラ起動</button>
-  <button onclick="takePhoto()">📸撮影</button>
-  <button id="saveBtn" onclick="savePhoto()">💾保存</button>
-</div>
-
-<video id="camera" autoplay playsinline muted></video>
-<canvas id="canvas" style="display:none;"></canvas>
-
-<div class="overlay">
-  <div class="board">
-    名寄市立名寄中学校<br>
-    令和8年度 入学式
+  <div class="controls">
+    <button type="button" onclick="startCamera()">カメラ起動</button>
+    <button type="button" onclick="takePhoto()">📸撮影</button>
+    <button type="button" id="saveBtn" onclick="savePhoto()">💾保存</button>
+    <div id="msg">Safariで開いて「カメラ起動 → 撮影 → 保存」の順で使ってください</div>
   </div>
-</div>
 
-<script>
-let lastImage = null;
+  <video id="camera" autoplay playsinline muted></video>
+  <canvas id="canvas" style="display:none;"></canvas>
 
-async function startCamera() {
-  const video = document.getElementById('camera');
-  video.style.display = "block";
+  <div class="overlay">
+    <div class="board">
+      名寄市立名寄中学校<br>
+      令和8年度 入学式
+    </div>
+  </div>
 
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "environment" },
-    audio: false
-  });
+  <script>
+    let lastImage = null;
 
-  video.srcObject = stream;
-}
+    async function startCamera() {
+      const video = document.getElementById('camera');
+      const msg = document.getElementById('msg');
 
-function takePhoto() {
-  const video = document.getElementById('camera');
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+        video.srcObject = stream;
+        video.style.display = "block";
+        msg.textContent = "カメラ起動中";
+      } catch (e) {
+        msg.textContent = "カメラが起動できません。Safariとカメラ許可を確認してください。";
+        alert("カメラが起動できません。Safariとカメラ許可を確認してください。");
+      }
+    }
 
-  ctx.drawImage(video, 0, 0);
+    function takePhoto() {
+      const video = document.getElementById('camera');
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const saveBtn = document.getElementById('saveBtn');
+      const msg = document.getElementById('msg');
 
-  ctx.fillStyle = "white";
-  ctx.font = "40px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("名寄市立名寄中学校", canvas.width/2, canvas.height - 120);
-  ctx.fillText("令和8年度 入学式", canvas.width/2, canvas.height - 70);
+      if (!video.srcObject) {
+        alert("先にカメラを起動してください");
+        return;
+      }
 
-  lastImage = canvas.toDataURL("image/png");
+      if (!video.videoWidth || !video.videoHeight) {
+        alert("カメラ映像の準備ができていません。少し待ってからもう一度撮影してください。");
+        return;
+      }
 
-  document.getElementById("saveBtn").style.display = "inline-block";
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
 
-  alert("撮影しました！保存ボタンを押してください");
-}
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-function savePhoto() {
-  if (!lastImage) return;
+      ctx.fillStyle = "white";
+      ctx.font = "40px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("名寄市立名寄中学校", canvas.width / 2, canvas.height - 120);
+      ctx.fillText("令和8年度 入学式", canvas.width / 2, canvas.height - 70);
 
-  const win = window.open();
-  win.document.write('<img src="' + lastImage + '" style="width:100%;">');
-  win.document.write('<p style="color:white; text-align:center;">長押しして保存</p>');
-}
-</script>
+      lastImage = canvas.toDataURL("image/png");
+
+      saveBtn.style.display = "inline-block";
+      msg.textContent = "撮影しました。保存ボタンを押してください。";
+      alert("撮影しました。保存ボタンを押してください。");
+    }
+
+    function savePhoto() {
+      if (!lastImage) {
+        alert("先に撮影してください");
+        return;
+      }
+
+      const win = window.open();
+      if (!win) {
+        alert("新しい画面を開けませんでした。Safariで開いてください。");
+        return;
+      }
+
+      win.document.write(`
+        <html>
+          <head>
+            <title>保存用画像</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <style>
+              body {
+                margin: 0;
+                background: black;
+                color: white;
+                text-align: center;
+                font-family: sans-serif;
+              }
+              img {
+                width: 100%;
+                height: auto;
+              }
+              p {
+                padding: 16px;
+                font-size: 18px;
+              }
+            </style>
+          </head>
+          <body>
+            <p>画像を長押しして「写真に保存」してください</p>
+            <img src="${lastImage}">
+          </body>
+        </html>
+      `);
+      win.document.close();
+    }
+  </script>
 
 </body>
 </html>
